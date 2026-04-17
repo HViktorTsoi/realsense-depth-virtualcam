@@ -1,0 +1,3 @@
+__pycache__/
+*.pyc
+depth_stream_config.json
