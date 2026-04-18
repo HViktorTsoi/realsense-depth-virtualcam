@@ -485,14 +485,17 @@ def depth_loop():
     fd = os.open(VIRTUAL_DEV, os.O_WRONLY)
     dev_fd = os.fdopen(fd, "wb", buffering=0)
 
+    # 输出流顺时针旋转90度: 640x480 -> 480x640
+    OUT_W, OUT_H = HEIGHT, WIDTH
+
     # v4l2_format 结构体偏移: type=0, width=8, height=12, pixfmt=16, field=20, bpl=24, sizeimage=28
     fmt = bytearray(208)
     struct.pack_into("I", fmt, 0, 2)  # VIDEO_OUTPUT
-    struct.pack_into("I", fmt, 8, WIDTH)
-    struct.pack_into("I", fmt, 12, HEIGHT)
+    struct.pack_into("I", fmt, 8, OUT_W)
+    struct.pack_into("I", fmt, 12, OUT_H)
     struct.pack_into("I", fmt, 16, V4L2_PIX_FMT_YUYV)
-    struct.pack_into("I", fmt, 24, WIDTH * 2)
-    struct.pack_into("I", fmt, 28, WIDTH * HEIGHT * 2)
+    struct.pack_into("I", fmt, 24, OUT_W * 2)
+    struct.pack_into("I", fmt, 28, OUT_W * OUT_H * 2)
     fcntl.ioctl(dev_fd, VIDIOC_S_FMT, fmt)
     print(f"[INFO] 虚拟摄像头 {VIRTUAL_DEV} 已就绪")
 
@@ -565,8 +568,9 @@ def depth_loop():
             cv2.putText(depth_colormap, ts, (10, 28),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
 
-            # 写入虚拟摄像头
-            yuyv = cv2.cvtColor(depth_colormap, cv2.COLOR_BGR2YUV_YUYV)
+            # 写入虚拟摄像头 (逆时针旋转90度)
+            rotated = cv2.rotate(depth_colormap, cv2.ROTATE_90_COUNTERCLOCKWISE)
+            yuyv = cv2.cvtColor(rotated, cv2.COLOR_BGR2YUV_YUYV)
             dev_fd.write(yuyv.tobytes())
 
             # Web 预览
